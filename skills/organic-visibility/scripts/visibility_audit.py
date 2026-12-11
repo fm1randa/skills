@@ -34,14 +34,14 @@ AI_BOTS = {
 }
 
 
-def fetch(url, accept=None, method="GET"):
+def fetch(url, accept=None):
     headers = {"User-Agent": UA}
     if accept:
         headers["Accept"] = accept
-    req = urllib.request.Request(url, headers=headers, method=method)
+    req = urllib.request.Request(url, headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
-            body = r.read() if method == "GET" else b""
+            body = r.read()
             return r.status, r.geturl(), dict(r.headers), body.decode("utf-8", "replace")
     except urllib.error.HTTPError as e:
         return e.code, url, dict(e.headers), e.read().decode("utf-8", "replace")
@@ -56,8 +56,8 @@ def text(html):
 def meta(html, name, attr="name"):
     for tag in re.findall(r"<meta\b[^>]*>", html, re.I):
         if re.search(r'%s\s*=\s*["\']%s["\']' % (attr, re.escape(name)), tag, re.I):
-            m = re.search(r'content\s*=\s*["\']([^"\']*)["\']', tag, re.I)
-            return unescape(m.group(1)) if m else ""
+            m = re.search(r'content\s*=\s*(["\'])(.*?)\1', tag, re.I | re.S)
+            return unescape(m.group(2)) if m else ""
     return None
 
 
@@ -65,11 +65,11 @@ def links_rel(html, rel):
     out = []
     for tag in re.findall(r"<link\b[^>]*>", html, re.I):
         if re.search(r'rel\s*=\s*["\'][^"\']*\b%s\b' % rel, tag, re.I):
-            href = re.search(r'href\s*=\s*["\']([^"\']+)["\']', tag, re.I)
-            lang = re.search(r'hreflang\s*=\s*["\']([^"\']+)["\']', tag, re.I)
-            typ = re.search(r'type\s*=\s*["\']([^"\']+)["\']', tag, re.I)
-            out.append((href.group(1) if href else "", lang.group(1) if lang else "",
-                        typ.group(1) if typ else ""))
+            href = re.search(r'href\s*=\s*(["\'])(.+?)\1', tag, re.I)
+            lang = re.search(r'hreflang\s*=\s*(["\'])(.+?)\1', tag, re.I)
+            typ = re.search(r'type\s*=\s*(["\'])(.+?)\1', tag, re.I)
+            out.append((href.group(2) if href else "", lang.group(2) if lang else "",
+                        typ.group(2) if typ else ""))
     return out
 
 
@@ -100,6 +100,8 @@ def flag(ok, label, detail=""):
 
 
 def audit_page(url):
+    # Length thresholds are a wide floor; the references give the targets
+    # (title 50-60 chars, description 110-160, answer-first 40-60 words).
     status, final, headers, html = fetch(url)
     print(f"\n== {url}")
     if status is None:
@@ -193,7 +195,8 @@ def audit_site(origin):
         detail = f"{l_status}"
         if ok:
             h2 = re.findall(r"(?m)^## (.+)$", body)
-            detail += f", {len(body)} bytes, {len(re.findall(r'\]\(http', body))} links, sections: {', '.join(h2[:12])}"
+            n_links = len(re.findall(r"\]\(http", body))
+            detail += f", {len(body)} bytes, {n_links} links, sections: {', '.join(h2[:12])}"
         flag(ok, path, detail)
 
     h_status, _, headers, _ = fetch(origin + "/", accept="text/markdown")

@@ -35,7 +35,7 @@ state facts about it, `@id` says which thing it is.
   (`cssSelector`), which are exactly the answer-first parts.
 - Dates in ISO 8601 with timezone. Omit unknown properties instead of `null`.
 - Generate the graph with a function from the page's data and inject it with
-  `JSON.stringify`, escaping `<` as `<`. Add a test that parses every
+  `JSON.stringify`, escaping `<` as `\u003c`. Add a test that parses every
   page's JSON-LD: one stray comma silently discards the whole block.
 - Validate with the Rich Results Test and the Schema Markup Validator.
 - Structured data is not a ranking factor and many rich results are gone

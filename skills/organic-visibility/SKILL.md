@@ -74,6 +74,9 @@ through the checklists in the references for the rest. The output is one
 spreadsheet, one row per URL, with: URL, impressions, clicks, CTR, position,
 status, title, description, canonical, robots, H1, `@type`s, internal links in,
 answer-first (yes/no), citable block (yes/no), author and date visible (yes/no).
+The script fills status, title, description, canonical, robots, H1 and
+`@type`s; the metrics come from Search Console, and internal links in, citable
+block and visible author and date are checked by hand.
 
 Done when every indexable URL in scope has every column filled.
 
